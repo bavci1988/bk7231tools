@@ -39,6 +39,7 @@ class BK7231SerialCmdHLFlash(BK7231SerialInterface):
         b"\xc8\x65\x16": 2,
         b"\xc8\x65\x17": 2,
         b"\xcd\x60\x14": 2,
+        b"\xcd\x60\x16": 2,
         b"\xe0\x40\x13": 1,
         b"\xe0\x40\x14": 1,
         b"\xeb\x60\x15": 2,

@@ -2,7 +2,7 @@
 
 from typing import Tuple
 
-from .base import BK7231SerialInterface, BkChipType
+from .base import ARMINO_CHIPS, BK7231SerialInterface
 from .base.packets import (
     BkFlashEraseBlockCmnd,
     BkFlashRead4KCmnd,
@@ -65,11 +65,11 @@ class BK7231SerialCmdLLFlash(BK7231SerialInterface):
     def flash_read_id(self, cmd: int = 0x9F) -> dict:
         if not self.flash_id:
             flash_id = bytes(self.flash_read_reg24(cmd))
-            if self.chip_type == BkChipType.BK7236 and flash_id in (
+            if self.chip_type in ARMINO_CHIPS and flash_id in (
                 b"\x00\x00\x00",
                 b"\xff\xff\xff",
             ):
-                # the T3 bootloader returns 00 00 00 until the flash was read once
+                # the T3 (BK7236) bootloader returns 00 00 00 until the flash was read once
                 self.flash_read_4k(start=0x11000, crc_check=False)
                 flash_id = bytes(self.flash_read_reg24(cmd))
                 if flash_id in (b"\x00\x00\x00", b"\xff\xff\xff"):

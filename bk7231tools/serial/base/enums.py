@@ -12,7 +12,13 @@ class BkChipType(IntEnum):
     BK7231N = 0x7231C
     BK7236 = 0x7236
     BK7238 = 0x7238
+    # not a chip ID: BK7239N reports SYS_VERSION_ID 0x7236xxxx like BK7236
+    BK7239N = 0x7239
     BK7252 = 0x7252
+
+
+# chips of the ARMINO SDK: no SCTRL_CHIP_ID, SYS_VERSION_ID is 0x7236xxxx on all of them
+ARMINO_CHIPS = (BkChipType.BK7236, BkChipType.BK7239N)
 
 
 SHORT = 0
@@ -99,6 +105,12 @@ class BkBootloaderType(Enum):
     BK7236_T3 = BkBootloader(
         crc=0xF7F7C360,  # 00000000000000000000000000000000
         chip=BkChipType.BK7236,
+        protocol=BkProtocolType.FULL,
+    )
+    # bootloader of a Hi-Link HLK-B300 module (BK7239N), not tested with this tool
+    BK7239N_HLK_B300 = BkBootloader(
+        crc=0x0CB86ACF,  # 00000000000000000000000000000000
+        chip=BkChipType.BK7239N,
         protocol=BkProtocolType.FULL,
     )
     # bl_t1_2.0.0_DA47.bin

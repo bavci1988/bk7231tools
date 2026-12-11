@@ -5,7 +5,13 @@ from time import monotonic, sleep
 
 from serial import Timeout
 
-from .base import BK7231SerialInterface, BkBootloaderType, BkChipType, BkProtocolType
+from .base import (
+    ARMINO_CHIPS,
+    BK7231SerialInterface,
+    BkBootloaderType,
+    BkChipType,
+    BkProtocolType,
+)
 from .base.packets import (
     BkBootVersionCmnd,
     BkBootVersionResp,
@@ -141,7 +147,7 @@ class BK7231SerialLinking(BK7231SerialInterface):
 
         self.bk_chip_id = None
         if self.check_protocol(BkReadRegCmnd):
-            if self.chip_type != BkChipType.BK7236:
+            if self.chip_type not in ARMINO_CHIPS:
                 # read BK72xx BootROM SCTRL_CHIP_ID
                 self.bk_chip_id = self.register_read(0x800000)
                 # match the chip by ID
@@ -152,21 +158,24 @@ class BK7231SerialLinking(BK7231SerialInterface):
                         f"Unknown SCTRL_CHIP_ID - {hex(self.bk_chip_id)}"
                         f" - please report this on GitHub issues!"
                     )
-            if self.chip_type in (None, BkChipType.BK7236) and not self.bk_chip_id:
-                # BK7236 has no SCTRL_CHIP_ID: read SYS_VERSION_ID (0x7236xxxx)
+            if (self.chip_type is None or self.chip_type in ARMINO_CHIPS) and not (
+                self.bk_chip_id
+            ):
+                # BK7236 and BK7239N have no SCTRL_CHIP_ID: read SYS_VERSION_ID (0x7236xxxx)
                 try:
                     self.bk_chip_id = self.register_read(0x44010004)
                 except (ValueError, TimeoutError):
                     self.bk_chip_id = None
                 if self.bk_chip_id and self.bk_chip_id >> 16 == BkChipType.BK7236:
-                    self.chip_type = BkChipType.BK7236
+                    if self.chip_type is None:
+                        self.chip_type = BkChipType.BK7236
                     if not self.bootloader_type:
-                        # other chips of the same SDK report the same SYS_VERSION_ID;
-                        # only a known bootloader confirms BK7236
+                        # BK7239N reports the same SYS_VERSION_ID;
+                        # only a known bootloader confirms the chip
                         self.chip_type_confirmed = False
                         self.warn(
                             f"SYS_VERSION_ID {hex(self.bk_chip_id)} looks like BK7236,"
-                            f" but the bootloader is unknown and other chips report"
+                            f" but the bootloader is unknown and BK7239N reports"
                             f" the same ID - chip type not confirmed"
                         )
                 else:
@@ -179,7 +188,7 @@ class BK7231SerialLinking(BK7231SerialInterface):
                     )
 
         # the address wraparound is a workaround for BK7231 bootloaders only
-        self.boot_protection_bypass = self.chip_type != BkChipType.BK7236
+        self.boot_protection_bypass = self.chip_type not in ARMINO_CHIPS
 
         if self.check_protocol(BkBootVersionCmnd):
             # read BK7231T boot version
