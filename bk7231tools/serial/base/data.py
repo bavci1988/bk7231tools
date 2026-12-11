@@ -16,6 +16,8 @@ class BK7231SerialData:
 
     protocol_type: BkProtocolType = None
     chip_type: Optional[BkChipType] = None
+    # False when the chip type is only a guess, e.g. from an ID that other chips share
+    chip_type_confirmed: bool = True
     bootloader_type: Optional[BkBootloaderType] = None
     bootloader: Optional[BkBootloader] = None
     bk_chip_id: Optional[int] = None

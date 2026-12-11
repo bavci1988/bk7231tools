@@ -102,6 +102,7 @@ class BK7231SerialLinking(BK7231SerialInterface):
         crc = self.read_flash_range_crc(0, 256)
         self.bootloader_type = BkBootloaderType.get_by_crc(crc)
 
+        self.chip_type_confirmed = True
         if self.bootloader_type:
             # if bootloader is known, set protocol_type and chip_type
             self.protocol_type = self.bootloader_type.value.protocol
@@ -159,6 +160,15 @@ class BK7231SerialLinking(BK7231SerialInterface):
                     self.bk_chip_id = None
                 if self.bk_chip_id and self.bk_chip_id >> 16 == BkChipType.BK7236:
                     self.chip_type = BkChipType.BK7236
+                    if not self.bootloader_type:
+                        # other chips of the same SDK report the same SYS_VERSION_ID;
+                        # only a known bootloader confirms BK7236
+                        self.chip_type_confirmed = False
+                        self.warn(
+                            f"SYS_VERSION_ID {hex(self.bk_chip_id)} looks like BK7236,"
+                            f" but the bootloader is unknown and other chips report"
+                            f" the same ID - chip type not confirmed"
+                        )
                 else:
                     sys_version = "no response"
                     if self.bk_chip_id is not None:
@@ -181,7 +191,8 @@ class BK7231SerialLinking(BK7231SerialInterface):
         self.info(
             f"BK72xx connected - "
             f"protocol: {self.protocol_type.name}, "
-            f"chip: {self.chip_type and self.chip_type.name}, "
+            f"chip: {self.chip_type and self.chip_type.name}"
+            f"{'' if self.chip_type_confirmed else ' (not confirmed)'}, "
             f"bootloader: {self.bootloader_type and self.bootloader_type.name}, "
             f"chip ID: {self.bk_chip_id and hex(self.bk_chip_id)}, "
             f"boot version: {self.bk_boot_version}"
